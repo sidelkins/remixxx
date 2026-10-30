@@ -10,6 +10,10 @@ class AnalyzerTrack {
     struct Options {
         /// If set, overrides whether the analysis should assume constant BPM.
         std::optional<bool> useFixedTempo;
+        /// If set to true, hotcues are generated at the phrase changes even
+        /// when the preference is off or the track was analyzed before.
+        /// Existing hotcues are kept either way.
+        std::optional<bool> generateHotcues;
     };
 
     explicit AnalyzerTrack(TrackPointer track, Options options = Options());

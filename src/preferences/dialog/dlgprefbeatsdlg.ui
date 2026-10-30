@@ -120,6 +120,70 @@ This can speed up beat detection on slower computers but may result in lower qua
      </layout>
     </widget>
    </item>
+   <item row="4" column="0">
+    <widget class="QGroupBox" name="groupBoxAutoHotcues">
+     <property name="title">
+      <string>Automatic Hotcues</string>
+     </property>
+     <layout class="QVBoxLayout" name="verticalLayoutAutoHotcues">
+      <item>
+       <widget class="QCheckBox" name="checkBoxAutoHotcues">
+        <property name="toolTip">
+         <string>When the beats of a track without hotcues are detected, place hotcues at the phrase changes (intro, build-ups, drops, breakdowns, outro).
+Hotcues you set yourself are never replaced or moved.
+Use "Analyze &gt; Generate Hotcues" in the track menu to fill the empty hotcue slots of tracks that were analyzed before.</string>
+        </property>
+        <property name="text">
+         <string>Generate hotcues at phrase changes when analyzing new tracks</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="horizontalLayoutAutoHotcuesCount">
+        <item>
+         <widget class="QLabel" name="labelAutoHotcuesCount">
+          <property name="text">
+           <string>Hotcue slots to use</string>
+          </property>
+          <property name="buddy">
+           <cstring>spinBoxAutoHotcuesCount</cstring>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QSpinBox" name="spinBoxAutoHotcuesCount">
+          <property name="toolTip">
+           <string>Automatic hotcues only go into the empty slots among the first hotcues.</string>
+          </property>
+          <property name="minimum">
+           <number>1</number>
+          </property>
+          <property name="maximum">
+           <number>8</number>
+          </property>
+          <property name="value">
+           <number>8</number>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="horizontalSpacerAutoHotcues">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>40</width>
+            <height>20</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+   </item>
    <item row="2" column="0">
     <widget class="QGroupBox" name="groupBox">
      <property name="title">
@@ -163,6 +227,8 @@ This can speed up beat detection on slower computers but may result in lower qua
   <tabstop>checkBoxFixedTempo</tabstop>
   <tabstop>checkBoxReanalyze</tabstop>
   <tabstop>checkBoxReanalyzeImported</tabstop>
+  <tabstop>checkBoxAutoHotcues</tabstop>
+  <tabstop>spinBoxAutoHotcuesCount</tabstop>
  </tabstops>
  <resources/>
  <connections/>

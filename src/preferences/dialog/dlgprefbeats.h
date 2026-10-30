@@ -33,13 +33,16 @@ class DlgPrefBeats : public DlgPreferencePage, public Ui::DlgBeatsDlg {
     void fastAnalysisEnabled(Qt::CheckState state);
     void slotReanalyzeChanged(Qt::CheckState state);
     void slotReanalyzeImportedChanged(Qt::CheckState state);
+    void slotAutoHotcuesChanged(Qt::CheckState state);
 #else
     void analyzerEnabled(int i);
     void fixedtempoEnabled(int i);
     void fastAnalysisEnabled(int i);
     void slotReanalyzeChanged(int value);
     void slotReanalyzeImportedChanged(int value);
+    void slotAutoHotcuesChanged(int value);
 #endif
+    void slotAutoHotcuesCountChanged(int value);
     void slotStemStrategyChanged(int index);
 
   private:
@@ -53,5 +56,7 @@ class DlgPrefBeats : public DlgPreferencePage, public Ui::DlgBeatsDlg {
     bool m_bFastAnalysisEnabled;
     bool m_bReanalyze;
     bool m_bReanalyzeImported;
+    bool m_bAutoHotcues;
+    int m_autoHotcuesCount;
     BeatDetectionSettings::StemStrategy m_stemStrategy;
 };

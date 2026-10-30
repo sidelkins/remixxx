@@ -12,6 +12,8 @@ DlgPrefBeats::DlgPrefBeats(QWidget* parent, UserSettingsPointer pConfig)
           m_bFastAnalysisEnabled(m_bpmSettings.getFastAnalysisDefault()),
           m_bReanalyze(m_bpmSettings.getReanalyzeWhenSettingsChangeDefault()),
           m_bReanalyzeImported(m_bpmSettings.getReanalyzeImportedDefault()),
+          m_bAutoHotcues(m_bpmSettings.getAutoHotcuesEnabledDefault()),
+          m_autoHotcuesCount(m_bpmSettings.getAutoHotcuesCountDefault()),
           m_stemStrategy(BeatDetectionSettings::StemStrategy::Disabled) {
     setupUi(this);
 
@@ -71,12 +73,25 @@ DlgPrefBeats::DlgPrefBeats(QWidget* parent, UserSettingsPointer pConfig)
 #endif
             this,
             &DlgPrefBeats::slotReanalyzeImportedChanged);
+    connect(checkBoxAutoHotcues,
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+            &QCheckBox::checkStateChanged,
+#else
+            &QCheckBox::stateChanged,
+#endif
+            this,
+            &DlgPrefBeats::slotAutoHotcuesChanged);
+    connect(spinBoxAutoHotcuesCount,
+            QOverload<int>::of(&QSpinBox::valueChanged),
+            this,
+            &DlgPrefBeats::slotAutoHotcuesCountChanged);
     connect(comboBoxStemStrategy,
             &QComboBox::currentIndexChanged,
             this,
             &DlgPrefBeats::slotStemStrategyChanged);
 
     setScrollSafeGuard(comboBoxBeatPlugin);
+    setScrollSafeGuard(spinBoxAutoHotcuesCount);
 }
 
 DlgPrefBeats::~DlgPrefBeats() {
@@ -95,6 +110,8 @@ void DlgPrefBeats::slotResetToDefaults() {
     m_bFastAnalysisEnabled = m_bpmSettings.getFastAnalysisDefault();
     m_bReanalyze = m_bpmSettings.getReanalyzeWhenSettingsChangeDefault();
     m_bReanalyzeImported = m_bpmSettings.getReanalyzeImportedDefault();
+    m_bAutoHotcues = m_bpmSettings.getAutoHotcuesEnabledDefault();
+    m_autoHotcuesCount = m_bpmSettings.getAutoHotcuesCountDefault();
     m_stemStrategy = m_bpmSettings.getStemStrategyDefault();
 
     updateGui();
@@ -136,6 +153,8 @@ void DlgPrefBeats::slotUpdate() {
     m_bReanalyze = m_bpmSettings.getReanalyzeWhenSettingsChange();
     m_bReanalyzeImported = m_bpmSettings.getReanalyzeImported();
     m_bFastAnalysisEnabled = m_bpmSettings.getFastAnalysis();
+    m_bAutoHotcues = m_bpmSettings.getAutoHotcuesEnabled();
+    m_autoHotcuesCount = m_bpmSettings.getAutoHotcuesCount();
     m_stemStrategy = m_bpmSettings.getStemStrategy();
 
     updateGui();
@@ -149,6 +168,11 @@ void DlgPrefBeats::updateGui() {
     checkBoxFastAnalysis->setEnabled(m_bAnalyzerEnabled && m_bFixedTempoEnabled);
     checkBoxReanalyze->setEnabled(m_bAnalyzerEnabled);
     checkBoxReanalyzeImported->setEnabled(m_bAnalyzerEnabled);
+    // Automatic hotcues are placed when the beats are detected.
+    checkBoxAutoHotcues->setEnabled(m_bAnalyzerEnabled);
+    checkBoxAutoHotcues->setChecked(m_bAutoHotcues);
+    spinBoxAutoHotcuesCount->setEnabled(m_bAnalyzerEnabled && m_bAutoHotcues);
+    spinBoxAutoHotcuesCount->setValue(m_autoHotcuesCount);
 
     if (!m_bAnalyzerEnabled) {
         return;
@@ -216,6 +240,20 @@ void DlgPrefBeats::fastAnalysisEnabled(int i) {
     updateGui();
 }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+void DlgPrefBeats::slotAutoHotcuesChanged(Qt::CheckState state) {
+    m_bAutoHotcues = (state == Qt::Checked);
+#else
+void DlgPrefBeats::slotAutoHotcuesChanged(int value) {
+    m_bAutoHotcues = static_cast<bool>(value);
+#endif
+    updateGui();
+}
+
+void DlgPrefBeats::slotAutoHotcuesCountChanged(int value) {
+    m_autoHotcuesCount = value;
+}
+
 void DlgPrefBeats::slotStemStrategyChanged(int index) {
     switch (index) {
     case 1:
@@ -236,4 +274,6 @@ void DlgPrefBeats::slotApply() {
     m_bpmSettings.setReanalyzeImported(m_bReanalyzeImported);
     m_bpmSettings.setFastAnalysis(m_bFastAnalysisEnabled);
     m_bpmSettings.setStemStrategy(m_stemStrategy);
+    m_bpmSettings.setAutoHotcuesEnabled(m_bAutoHotcues);
+    m_bpmSettings.setAutoHotcuesCount(m_autoHotcuesCount);
 }

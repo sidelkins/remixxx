@@ -579,6 +579,13 @@ void WTrackMenu::createActions() {
                 &QAction::triggered,
                 this,
                 &WTrackMenu::slotReanalyzeWithVariableTempo);
+
+        // Fills empty hotcue slots only, existing hotcues are kept.
+        m_pGenerateHotcuesAction = make_parented<QAction>(tr("Generate Hotcues"), this);
+        connect(m_pGenerateHotcuesAction,
+                &QAction::triggered,
+                this,
+                &WTrackMenu::slotGenerateHotcues);
     }
 
     // This action is only usable when m_deckGroup is set. That is true only
@@ -754,6 +761,8 @@ void WTrackMenu::setupActions() {
         m_pAnalyzeMenu->addAction(m_pReanalyzeAction);
         m_pAnalyzeMenu->addAction(m_pReanalyzeConstBpmAction);
         m_pAnalyzeMenu->addAction(m_pReanalyzeVarBpmAction);
+        m_pAnalyzeMenu->addSeparator();
+        m_pAnalyzeMenu->addAction(m_pGenerateHotcuesAction);
         addMenu(m_pAnalyzeMenu);
     }
 
@@ -1806,6 +1815,12 @@ void WTrackMenu::slotReanalyzeWithVariableTempo() {
     clearBeats();
     AnalyzerTrack::Options options;
     options.useFixedTempo = false;
+    addToAnalysis(options);
+}
+
+void WTrackMenu::slotGenerateHotcues() {
+    AnalyzerTrack::Options options;
+    options.generateHotcues = true;
     addToAnalysis(options);
 }
 

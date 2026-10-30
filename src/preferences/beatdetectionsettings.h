@@ -18,6 +18,8 @@
 #define BPM_REANALYZE_IMPORTED "ReanalyzeImported"
 #define BPM_FAST_ANALYSIS_ENABLED "FastAnalysisEnabled"
 #define BPM_STEM_STRATEGY "stem_strategy"
+#define BPM_AUTO_HOTCUES_ENABLED "AutoHotcuesEnabled"
+#define BPM_AUTO_HOTCUES_COUNT "AutoHotcuesCount"
 
 class BeatDetectionSettings {
   public:
@@ -54,6 +56,20 @@ class BeatDetectionSettings {
 
     DEFINE_PREFERENCE_HELPERS(FastAnalysis, bool,
                               BPM_CONFIG_KEY, BPM_FAST_ANALYSIS_ENABLED, false);
+
+    /// Place hotcues at the phrase changes when a track's beats are detected.
+    DEFINE_PREFERENCE_HELPERS(AutoHotcuesEnabled,
+            bool,
+            BPM_CONFIG_KEY,
+            BPM_AUTO_HOTCUES_ENABLED,
+            true);
+
+    /// How many hotcue slots (from the first) automatic hotcues may use.
+    DEFINE_PREFERENCE_HELPERS(AutoHotcuesCount,
+            int,
+            BPM_CONFIG_KEY,
+            BPM_AUTO_HOTCUES_COUNT,
+            8);
 
     QString getBeatPluginId() const {
         return m_pConfig->getValue<QString>(ConfigKey(
