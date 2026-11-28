@@ -63,15 +63,33 @@ AnalysisFeature::~AnalysisFeature() {
 }
 
 void AnalysisFeature::resetTitle() {
-    m_title = m_baseTitle;
-    emit featureIsLoading(this, false);
+    m_analysisProgressText.clear();
+    updateTitle();
 }
 
 void AnalysisFeature::setTitleProgress(int currentTrackNumber, int totalTracksCount) {
-    m_title = QString("%1 (%2 / %3)")
-                      .arg(m_baseTitle,
-                              QString::number(currentTrackNumber),
-                              QString::number(totalTracksCount));
+    m_analysisProgressText = QString("(%1 / %2)")
+                                     .arg(QString::number(currentTrackNumber),
+                                             QString::number(totalTracksCount));
+    updateTitle();
+}
+
+void AnalysisFeature::setStemsStatusText(const QString& text) {
+    if (m_stemsStatusText == text) {
+        return;
+    }
+    m_stemsStatusText = text;
+    updateTitle();
+}
+
+void AnalysisFeature::updateTitle() {
+    m_title = m_baseTitle;
+    if (!m_analysisProgressText.isEmpty()) {
+        m_title += QChar(' ') + m_analysisProgressText;
+    }
+    if (!m_stemsStatusText.isEmpty()) {
+        m_title += QStringLiteral(" · ") + m_stemsStatusText;
+    }
     emit featureIsLoading(this, false);
 }
 

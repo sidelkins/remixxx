@@ -8,6 +8,7 @@
 #include "moc_cuecontrol.cpp"
 #include "preferences/colorpalettesettings.h"
 #include "track/cueinfo.h"
+#include "track/cuemove.h"
 #include "track/track.h"
 #include "util/assert.h"
 #include "util/color/predefinedcolorpalettes.h"
@@ -293,6 +294,11 @@ void CueControl::createControls() {
             ConfigKey(m_group, "hotcue_focus_color_prev"));
     m_pHotcueFocusColorNext = std::make_unique<ControlPushButton>(
             ConfigKey(m_group, "hotcue_focus_color_next"));
+    // Move the focused (last used) hotcue by one beat.
+    m_pHotcueFocusMoveForward = std::make_unique<ControlPushButton>(
+            ConfigKey(m_group, "hotcue_focus_move_forward"));
+    m_pHotcueFocusMoveBackward = std::make_unique<ControlPushButton>(
+            ConfigKey(m_group, "hotcue_focus_move_backward"));
 
     // Create hotcue controls
     for (int i = 0; i < kMaxNumberOfHotcues; ++i) {
@@ -426,6 +432,16 @@ void CueControl::connectControls() {
             this,
             &CueControl::hotcueFocusColorNext,
             Qt::DirectConnection);
+    connect(m_pHotcueFocusMoveForward.get(),
+            &ControlObject::valueChanged,
+            this,
+            &CueControl::hotcueFocusMoveForward,
+            Qt::DirectConnection);
+    connect(m_pHotcueFocusMoveBackward.get(),
+            &ControlObject::valueChanged,
+            this,
+            &CueControl::hotcueFocusMoveBackward,
+            Qt::DirectConnection);
 
     // Hotcue controls
     for (const auto& pControl : std::as_const(m_hotcueControls)) {
@@ -487,6 +503,11 @@ void CueControl::connectControls() {
                 this,
                 &CueControl::hotcueSwap,
                 Qt::DirectConnection);
+        connect(pControl,
+                &HotcueControl::hotcueMove,
+                this,
+                &CueControl::hotcueMove,
+                Qt::DirectConnection);
     }
 }
 
@@ -518,6 +539,8 @@ void CueControl::disconnectControls() {
 
     disconnect(m_pHotcueFocusColorPrev.get(), nullptr, this, nullptr);
     disconnect(m_pHotcueFocusColorNext.get(), nullptr, this, nullptr);
+    disconnect(m_pHotcueFocusMoveForward.get(), nullptr, this, nullptr);
+    disconnect(m_pHotcueFocusMoveBackward.get(), nullptr, this, nullptr);
 
     for (const auto& pControl : std::as_const(m_hotcueControls)) {
         disconnect(pControl, nullptr, this, nullptr);
@@ -1369,6 +1392,27 @@ void CueControl::hotcueSwap(HotcueControl* pControl, double v) {
 
     m_pLoadedTrack->swapHotcues(pCue->getHotCue(), newCuenum);
 }
+
+// [AI-generated text: the comments in this function were written by Claude Code.]
+void CueControl::hotcueMove(HotcueControl* pControl, double beats) {
+    auto lock = lockMutex(&m_trackMutex);
+    if (!m_pLoadedTrack) {
+        return;
+    }
+    CuePointer pCue = pControl->getCue();
+    // Beats, not seconds: without a beat grid there is nothing to move by.
+    const mixxx::BeatsPointer pBeats = m_pLoadedTrack->getBeats();
+    if (!pCue || !pBeats) {
+        return;
+    }
+    const auto trackEndPosition =
+            mixxx::audio::FramePos::fromEngineSamplePosMaybeInvalid(
+                    m_pTrackSamples->get());
+    if (mixxx::moveCueByBeats(pCue.get(), *pBeats, beats, trackEndPosition)) {
+        setHotcueFocusIndex(pControl->getHotcueIndex());
+    }
+}
+// [End of AI-generated text.]
 
 void CueControl::hotcuePositionChanged(
         HotcueControl* pControl, double value) {
@@ -2516,6 +2560,32 @@ void CueControl::hotcueFocusColorNext(double value) {
     pCue->setColor(colorPalette.nextColor(*color));
 }
 
+void CueControl::hotcueFocusMoveForward(double value) {
+    if (value <= 0) {
+        return;
+    }
+    const int hotcueIndex = getHotcueFocusIndex();
+    if (hotcueIndex < 0 || hotcueIndex >= m_hotcueControls.size()) {
+        return;
+    }
+    if (HotcueControl* pControl = m_hotcueControls.at(hotcueIndex)) {
+        hotcueMove(pControl, 1);
+    }
+}
+
+void CueControl::hotcueFocusMoveBackward(double value) {
+    if (value <= 0) {
+        return;
+    }
+    const int hotcueIndex = getHotcueFocusIndex();
+    if (hotcueIndex < 0 || hotcueIndex >= m_hotcueControls.size()) {
+        return;
+    }
+    if (HotcueControl* pControl = m_hotcueControls.at(hotcueIndex)) {
+        hotcueMove(pControl, -1);
+    }
+}
+
 void CueControl::setCurrentSavedLoopControlAndActivate(HotcueControl* pControl) {
     HotcueControl* pOldSavedLoopControl = m_pCurrentSavedLoopControl.fetchAndStoreAcquire(nullptr);
     if (pOldSavedLoopControl && pOldSavedLoopControl != pControl) {
@@ -2777,6 +2847,29 @@ HotcueControl::HotcueControl(const QString& group, int hotcueIndex)
             &HotcueControl::slotHotcueSwap,
             Qt::DirectConnection);
 
+    // Move by N beats (negative: backwards). Repeated equal values move again.
+    m_hotcueMove = std::make_unique<ControlObject>(
+            keyForControl(QStringLiteral("move")), /*bIgnoreNops*/ false);
+    connect(m_hotcueMove.get(),
+            &ControlObject::valueChanged,
+            this,
+            &HotcueControl::slotHotcueMove,
+            Qt::DirectConnection);
+    m_hotcueMoveForward = std::make_unique<ControlPushButton>(
+            keyForControl(QStringLiteral("move_forward")));
+    connect(m_hotcueMoveForward.get(),
+            &ControlObject::valueChanged,
+            this,
+            &HotcueControl::slotHotcueMoveForward,
+            Qt::DirectConnection);
+    m_hotcueMoveBackward = std::make_unique<ControlPushButton>(
+            keyForControl(QStringLiteral("move_backward")));
+    connect(m_hotcueMoveBackward.get(),
+            &ControlObject::valueChanged,
+            this,
+            &HotcueControl::slotHotcueMoveBackward,
+            Qt::DirectConnection);
+
     m_previewingType.setValue(mixxx::CueType::Invalid);
     m_previewingPosition.setValue(mixxx::audio::kInvalidFramePos);
 }
@@ -2837,6 +2930,22 @@ void HotcueControl::slotHotcueClear(double v) {
 
 void HotcueControl::slotHotcueSwap(double v) {
     emit hotcueSwap(this, v);
+}
+
+void HotcueControl::slotHotcueMove(double beats) {
+    emit hotcueMove(this, beats);
+}
+
+void HotcueControl::slotHotcueMoveForward(double v) {
+    if (v > 0) {
+        emit hotcueMove(this, 1);
+    }
+}
+
+void HotcueControl::slotHotcueMoveBackward(double v) {
+    if (v > 0) {
+        emit hotcueMove(this, -1);
+    }
 }
 
 void HotcueControl::slotHotcuePositionChanged(double newPosition) {

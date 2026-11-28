@@ -5,6 +5,8 @@
         <file>images/library/ic_library_drag_and_drop.svg</file>
       <!-- open/closed lock icons for BPM button -->
         <file>images/library/ic_library_locked.svg</file>
+        <file>images/library/ic_library_stems.svg</file>
+        <file>images/library/ic_library_stems_pending.svg</file>
         <file>images/library/ic_library_unlocked.svg</file>
       <!-- lock icon for crates, playlists & history -->
         <file>images/library/ic_library_locked_tracklist.svg</file>

@@ -2,6 +2,8 @@
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
+#include <QDir>
+#include <QFileInfo>
 #include <QInputDialog>
 #include <QList>
 #include <QListWidget>
@@ -20,6 +22,10 @@
 #include "library/dlgtrackmetadataexport.h"
 #include "library/externaltrackcollection.h"
 #include "library/library.h"
+#ifdef __STEM_SEPARATION__
+#include "stems/stemseparationmanager.h"
+#include "widget/wnotification.h"
+#endif
 #include "library/trackcollection.h"
 #include "library/trackcollectionmanager.h"
 #include "library/trackmodel.h"
@@ -586,6 +592,15 @@ void WTrackMenu::createActions() {
                 &QAction::triggered,
                 this,
                 &WTrackMenu::slotGenerateHotcues);
+
+#ifdef __STEM_SEPARATION__
+        // Runs in the background; existing stems of the track are replaced.
+        m_pGenerateStemsAction = make_parented<QAction>(tr("Generate Stems"), this);
+        connect(m_pGenerateStemsAction,
+                &QAction::triggered,
+                this,
+                &WTrackMenu::slotGenerateStems);
+#endif
     }
 
     // This action is only usable when m_deckGroup is set. That is true only
@@ -763,6 +778,9 @@ void WTrackMenu::setupActions() {
         m_pAnalyzeMenu->addAction(m_pReanalyzeVarBpmAction);
         m_pAnalyzeMenu->addSeparator();
         m_pAnalyzeMenu->addAction(m_pGenerateHotcuesAction);
+#ifdef __STEM_SEPARATION__
+        m_pAnalyzeMenu->addAction(m_pGenerateStemsAction);
+#endif
         addMenu(m_pAnalyzeMenu);
     }
 
@@ -1823,6 +1841,33 @@ void WTrackMenu::slotGenerateHotcues() {
     options.generateHotcues = true;
     addToAnalysis(options);
 }
+
+#ifdef __STEM_SEPARATION__
+void WTrackMenu::slotGenerateStems() {
+    const TrackIdList trackIds = getTrackIds();
+    if (trackIds.empty() || !m_pLibrary->stemSeparationManager()) {
+        return;
+    }
+    const QString modelPath = mixxx::stems::StemSeparationSettings::modelPath(m_pConfig);
+    if (!QFileInfo::exists(modelPath)) {
+        QMessageBox::warning(nullptr,
+                tr("Generate Stems"),
+                tr("The stem separation model is missing:\n%1\n\nSee "
+                   "Preferences > Stem Separation.")
+                        .arg(QDir::toNativeSeparators(modelPath)));
+        return;
+    }
+    m_pLibrary->stemSeparationManager()->separate(trackIds);
+    // The menu is a popup: notify in the window it was opened from.
+    if (parentWidget()) {
+        WNotification::notify(parentWidget(),
+                tr("Separating %n track(s) into stems in the background. Progress "
+                   "is shown at \"Analyze\" in the sidebar.",
+                        nullptr,
+                        static_cast<int>(trackIds.size())));
+    }
+}
+#endif
 
 void WTrackMenu::slotLockBpm() {
     lockBpm(true);

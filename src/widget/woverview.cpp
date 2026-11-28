@@ -369,6 +369,57 @@ void WOverview::onTrackAnalyzerProgress(TrackId trackId, AnalyzerProgress analyz
     }
 }
 
+// [AI-generated text: the comments in this block were written by Claude Code.]
+void WOverview::onStemSeparationProgress(TrackPointer pTrack, double progress, int queuedCount) {
+    Q_UNUSED(queuedCount);
+    if (!m_pCurrentTrack || !pTrack || m_pCurrentTrack->getId() != pTrack->getId()) {
+        return;
+    }
+    m_stemSeparationProgress = progress;
+    update();
+}
+
+void WOverview::onStemSeparationFinished(TrackPointer pTrack, bool success, const QString& message) {
+    Q_UNUSED(message);
+    if (!m_pCurrentTrack || !pTrack || m_pCurrentTrack->getId() != pTrack->getId()) {
+        return;
+    }
+    m_stemSeparationProgress = -1.0;
+    // The deck keeps playing what it has loaded; tell that the stems need a
+    // reload, unless it plays generated stems already (separated again).
+    m_stemsReadyAfterReload = success && !m_pCurrentTrack->hasStem();
+    update();
+}
+
+void WOverview::drawStemSeparationProgress(QPainter* pPainter) {
+    if (m_stemSeparationProgress >= 0) {
+        PainterScope painterScope(pPainter);
+        const double penWidth = 2 * m_scaleFactor;
+        // Blue of the vocals stem; at the top edge, so it does not collide
+        // with the analyzer progress line.
+        pPainter->setPen(QPen(QColor(0x56, 0xB4, 0xE9), penWidth));
+        if (m_orientation == Qt::Horizontal) {
+            pPainter->drawLine(QLineF(0,
+                    penWidth / 2,
+                    width() * m_stemSeparationProgress,
+                    penWidth / 2));
+        } else {
+            pPainter->drawLine(QLineF(penWidth / 2,
+                    0,
+                    penWidth / 2,
+                    height() * m_stemSeparationProgress));
+        }
+        //: Text on waveform overview while the track is split into stems
+        paintText(tr("Separating stems... %1%")
+                          .arg(static_cast<int>(m_stemSeparationProgress * 100)),
+                pPainter);
+    } else if (m_stemsReadyAfterReload) {
+        //: Text on waveform overview when stems were generated for the loaded track
+        paintText(tr("Stems ready: load the track again to use them"), pPainter);
+    }
+}
+// [End of AI-generated text.]
+
 void WOverview::slotTrackLoaded(TrackPointer pTrack) {
     Q_UNUSED(pTrack); // only used in DEBUG_ASSERT
     //qDebug() << "WOverview::slotTrackLoaded()" << m_pCurrentTrack.get() << pTrack.get();
@@ -397,6 +448,8 @@ void WOverview::slotLoadingTrack(TrackPointer pNewTrack, TrackPointer pOldTrack)
 
     m_waveformSourceImage = QImage();
     m_analyzerProgress = kAnalyzerProgressUnknown;
+    m_stemSeparationProgress = -1.0;
+    m_stemsReadyAfterReload = false;
     m_actualCompletion = 0;
     m_waveformPeak = -1.0;
     m_pixmapDone = false;
@@ -743,6 +796,7 @@ void WOverview::paintEvent(QPaintEvent* pEvent) {
         drawPlayPosition(&painter);
         drawEndOfTrackFrame(&painter);
         drawAnalyzerProgress(&painter);
+        drawStemSeparationProgress(&painter);
 
         double trackSamples = getTrackSamples();
         if (trackSamples > 0) {

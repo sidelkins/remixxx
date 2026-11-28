@@ -573,6 +573,14 @@ ControlPickerMenu::ControlPickerMenu(QWidget* pParent)
             tr("Shift cue points later (fine)"),
             tr("Shift cue points 1 millisecond later"),
             pHotcueMainMenu);
+    addDeckControl("hotcue_focus_move_backward",
+            tr("Move last used hotcue earlier"),
+            tr("Move the last used hotcue 1 beat earlier"),
+            pHotcueMainMenu);
+    addDeckControl("hotcue_focus_move_forward",
+            tr("Move last used hotcue later"),
+            tr("Move the last used hotcue 1 beat later"),
+            pHotcueMainMenu);
     addDeckControl("sort_hotcues",
             tr("Sort hotcues by position"),
             tr("Sort hotcues by position"),
@@ -642,6 +650,14 @@ ControlPickerMenu::ControlPickerMenu(QWidget* pParent)
         addDeckAndSamplerControl(QString("hotcue_%1_activate_preview").arg(i),
                 hotcuePreviewTitle.arg(QString::number(i)),
                 hotcuePreviewDescription.arg(QString::number(i)),
+                pHotcueSubMenu);
+        addDeckAndSamplerControl(QString("hotcue_%1_move_backward").arg(i),
+                tr("Move Hotcue %1 Earlier").arg(QString::number(i)),
+                tr("Move hotcue %1 1 beat earlier").arg(QString::number(i)),
+                pHotcueSubMenu);
+        addDeckAndSamplerControl(QString("hotcue_%1_move_forward").arg(i),
+                tr("Move Hotcue %1 Later").arg(QString::number(i)),
+                tr("Move hotcue %1 1 beat later").arg(QString::number(i)),
                 pHotcueSubMenu);
     }
     if (moreHotcues) {

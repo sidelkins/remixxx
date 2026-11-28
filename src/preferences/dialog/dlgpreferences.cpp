@@ -40,6 +40,9 @@
 #endif // __BROADCAST__
 
 #include "preferences/dialog/dlgprefbeats.h"
+#ifdef __STEM_SEPARATION__
+#include "preferences/dialog/dlgprefstems.h"
+#endif
 #include "preferences/dialog/dlgprefkey.h"
 #include "preferences/dialog/dlgprefrecord.h"
 #include "preferences/dialog/dlgprefreplaygain.h"
@@ -242,6 +245,14 @@ DlgPreferences::DlgPreferences(
                           new QTreeWidgetItem(contentsTreeWidget, QTreeWidgetItem::Type)),
             tr("Normalization"),
             "ic_preferences_replaygain.svg");
+
+#ifdef __STEM_SEPARATION__
+    addPageWidget(PreferencesPage(
+                          new DlgPrefStems(this, m_pConfig, pLibrary),
+                          new QTreeWidgetItem(contentsTreeWidget, QTreeWidgetItem::Type)),
+            tr("Stem Separation"),
+            "ic_preferences_equalizers.svg");
+#endif
 
 #ifdef __MODPLUG__
     addPageWidget(PreferencesPage(

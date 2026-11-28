@@ -1675,6 +1675,7 @@ add_library(
   src/track/cue.cpp
   src/track/cueinfo.cpp
   src/track/cueinfoimporter.cpp
+  src/track/cuemove.cpp
   src/track/globaltrackcache.cpp
   src/track/keyfactory.cpp
   src/track/keys.cpp
@@ -2915,6 +2916,32 @@ if(STEM)
   endif()
 endif()
 
+# Stem separation: split any track into stems with an ONNX model (HTDemucs)
+find_package(onnxruntime CONFIG QUIET)
+default_option(STEM_SEPARATION "Stem separation with ONNX Runtime" "STEM;onnxruntime_FOUND")
+if(STEM_SEPARATION)
+  if(NOT STEM)
+    message(FATAL_ERROR "STEM_SEPARATION requires that also STEM is enabled")
+  endif()
+  find_package(onnxruntime CONFIG REQUIRED)
+  message(STATUS "Stem separation enabled (ONNX Runtime ${onnxruntime_VERSION})")
+  target_compile_definitions(mixxx-lib PUBLIC __STEM_SEPARATION__)
+  target_sources(
+    mixxx-lib
+    PRIVATE
+      src/preferences/dialog/dlgprefstems.cpp
+      src/stems/stemcache.cpp
+      src/stems/stemfilewriter.cpp
+      src/stems/stemmodel.cpp
+      src/stems/stemseparationmanager.cpp
+      src/stems/stemseparator.cpp
+      src/stems/stemseparator_track.cpp
+      src/stems/stemstft.cpp
+      src/widget/wnotification.cpp
+  )
+  target_link_libraries(mixxx-lib PRIVATE onnxruntime::onnxruntime)
+endif()
+
 if(BUILD_TESTING)
   set(
     src-mixxx-test
@@ -3046,6 +3073,9 @@ if(BUILD_TESTING)
       src/test/steminfotest.cpp
       src/test/stemcontrolobjecttest.cpp
     )
+  endif()
+  if(STEM_SEPARATION)
+    set(src-mixxx-test ${src-mixxx-test} src/test/stemseparation_test.cpp)
   endif()
   if(BUILD_BENCH)
     set(

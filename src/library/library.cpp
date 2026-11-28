@@ -37,6 +37,11 @@
 #include "util/assert.h"
 #include "util/logger.h"
 #include "util/sandbox.h"
+#ifdef __STEM_SEPARATION__
+#include "stems/stemseparationmanager.h"
+#include "track/track.h"
+#include "widget/wnotification.h"
+#endif
 #include "widget/wlibrary.h"
 #include "widget/wlibrarysidebar.h"
 #include "widget/wsearchlineedit.h"
@@ -78,6 +83,11 @@ Library::Library(
     qRegisterMetaType<LibraryRemovalType>("LibraryRemovalType");
 
     DateFormatChangedBroadcaster::createInstance();
+
+#ifdef __STEM_SEPARATION__
+    m_pStemSeparationManager = new mixxx::stems::StemSeparationManager(
+            m_pConfig, m_pTrackCollectionManager, this);
+#endif
 
     connect(m_pTrackCollectionManager,
             &TrackCollectionManager::libraryScanFinished,
@@ -165,6 +175,56 @@ Library::Library(
             m_pAnalysisFeature,
             &AnalysisFeature::analyzeTracks);
     addFeature(m_pAnalysisFeature);
+
+#ifdef __STEM_SEPARATION__
+    // [AI-generated text: these comments were written by Claude Code.]
+    // Stem separation feedback: progress in the "Analyze" sidebar item, a
+    // notification when a track is done or failed, and a repaint of the track
+    // table for the stems icon in the title column.
+    connect(m_pStemSeparationManager,
+            &mixxx::stems::StemSeparationManager::progress,
+            this,
+            [this](TrackPointer, double progress, int queuedCount) {
+                QString text = tr("Stems %1%").arg(static_cast<int>(progress * 100));
+                if (queuedCount > 0) {
+                    text += QStringLiteral(" (+%1)").arg(queuedCount);
+                }
+                m_pAnalysisFeature->setStemsStatusText(text);
+            });
+    connect(m_pStemSeparationManager,
+            &mixxx::stems::StemSeparationManager::finished,
+            this,
+            [this](TrackPointer pTrack, bool success, const QString& message) {
+                if (m_pStemSeparationManager->queuedCount() == 0) {
+                    m_pAnalysisFeature->setStemsStatusText(QString());
+                }
+                if (!m_pLibraryWidget) {
+                    return;
+                }
+                const QString track = pTrack ? pTrack->getInfo() : QString();
+                if (success) {
+                    WNotification::notify(m_pLibraryWidget,
+                            tr("Stems ready: %1\nThey are used the next time the "
+                               "track is loaded.")
+                                    .arg(track));
+                } else if (!message.isEmpty()) {
+                    WNotification::notify(m_pLibraryWidget,
+                            tr("Stem separation failed: %1\n%2").arg(track, message),
+                            WNotification::Kind::Error);
+                }
+            });
+    connect(m_pStemSeparationManager,
+            &mixxx::stems::StemSeparationManager::statusChanged,
+            this,
+            [this]() {
+                if (m_pLibraryWidget) {
+                    if (auto* pView = m_pLibraryWidget->getCurrentTrackTableView()) {
+                        pView->viewport()->update();
+                    }
+                }
+            });
+    // [End of AI-generated text.]
+#endif
     // Suspend a batch analysis while an ad-hoc analysis of
     // loaded tracks is in progress and resume it afterwards.
     connect(pPlayerManager,

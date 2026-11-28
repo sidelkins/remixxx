@@ -355,6 +355,14 @@ class Track : public QObject {
         // lock thread-unsafe copy constructors of QList
         return m_stemInfo;
     }
+#ifdef __STEM_SEPARATION__
+    // [AI-generated text: this comment was written by Claude Code.]
+    /// Sets the stem info of stems generated for this track, or clears it
+    /// (empty list). Does nothing for tracks whose own file is a stem file,
+    /// as their stem info comes from the file. Not persisted.
+    // [End of AI-generated text.]
+    void setGeneratedStemInfos(QList<StemInfo> stemInfos);
+#endif
     // Setter is only available internally. See setStemPointsWhileLocked
 
     bool hasStem() const {

@@ -17,6 +17,9 @@
 #include "controllers/keyboard/keyboardeventfilter.h"
 #include "library/basetracktablemodel.h"
 #include "library/library.h"
+#ifdef __STEM_SEPARATION__
+#include "stems/stemseparationmanager.h"
+#endif
 #include "library/library_prefs.h"
 #include "mixer/basetrackplayer.h"
 #include "mixer/playermanager.h"
@@ -1091,6 +1094,18 @@ QWidget* LegacySkinParser::parseOverview(const QDomElement& node) {
             &Library::onTrackAnalyzerProgress,
             overviewWidget,
             &WOverview::onTrackAnalyzerProgress);
+#ifdef __STEM_SEPARATION__
+    if (auto* pStemSeparationManager = m_pLibrary->stemSeparationManager()) {
+        connect(pStemSeparationManager,
+                &mixxx::stems::StemSeparationManager::progress,
+                overviewWidget,
+                &WOverview::onStemSeparationProgress);
+        connect(pStemSeparationManager,
+                &mixxx::stems::StemSeparationManager::finished,
+                overviewWidget,
+                &WOverview::onStemSeparationFinished);
+    }
+#endif
 
     commonWidgetSetup(node, overviewWidget);
     overviewWidget->setup(node, *m_pContext);

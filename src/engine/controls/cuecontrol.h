@@ -136,6 +136,9 @@ class HotcueControl : public QObject {
     void slotHotcueActivatePreview(double v);
     void slotHotcueClear(double v);
     void slotHotcueSwap(double v);
+    void slotHotcueMove(double beats);
+    void slotHotcueMoveForward(double v);
+    void slotHotcueMoveBackward(double v);
     void slotHotcueEndPositionChanged(double newPosition);
     void slotHotcuePositionChanged(double newPosition);
     void slotHotcueColorChangeRequest(double newColor);
@@ -151,6 +154,7 @@ class HotcueControl : public QObject {
     void hotcueActivatePreview(HotcueControl* pHotcue, double v);
     void hotcueClear(HotcueControl* pHotcue, double v);
     void hotcueSwap(HotcueControl* pHotcue, double v);
+    void hotcueMove(HotcueControl* pHotcue, double beats);
     void hotcuePositionChanged(HotcueControl* pHotcue, double newPosition);
     void hotcueEndPositionChanged(HotcueControl* pHotcue, double newEndPosition);
     void hotcuePlay(double v);
@@ -184,6 +188,9 @@ class HotcueControl : public QObject {
     std::unique_ptr<ControlPushButton> m_hotcueActivatePreview;
     std::unique_ptr<ControlPushButton> m_hotcueClear;
     std::unique_ptr<ControlPushButton> m_hotcueSwap;
+    std::unique_ptr<ControlObject> m_hotcueMove;
+    std::unique_ptr<ControlPushButton> m_hotcueMoveForward;
+    std::unique_ptr<ControlPushButton> m_hotcueMoveBackward;
 
     ControlValueAtomic<mixxx::CueType> m_previewingType;
     ControlValueAtomic<mixxx::audio::FramePos> m_previewingPosition;
@@ -241,11 +248,15 @@ class CueControl : public EngineControl {
     void updateCurrentlyPreviewingIndex(int hotcueIndex);
     void hotcueClear(HotcueControl* pControl, double v);
     void hotcueSwap(HotcueControl* pHotcue, double v);
+    /// Move the hotcue (a saved loop with its end) by `beats` beats.
+    void hotcueMove(HotcueControl* pControl, double beats);
     void hotcuePositionChanged(HotcueControl* pControl, double newPosition);
     void hotcueEndPositionChanged(HotcueControl* pControl, double newEndPosition);
 
     void hotcueFocusColorNext(double v);
     void hotcueFocusColorPrev(double v);
+    void hotcueFocusMoveForward(double v);
+    void hotcueFocusMoveBackward(double v);
 
     void passthroughChanged(double v);
 
@@ -374,6 +385,8 @@ class CueControl : public EngineControl {
     std::unique_ptr<ControlObject> m_pHotcueFocus;
     std::unique_ptr<ControlPushButton> m_pHotcueFocusColorNext;
     std::unique_ptr<ControlPushButton> m_pHotcueFocusColorPrev;
+    std::unique_ptr<ControlPushButton> m_pHotcueFocusMoveForward;
+    std::unique_ptr<ControlPushButton> m_pHotcueFocusMoveBackward;
 
     parented_ptr<ControlProxy> m_pPassthrough;
 

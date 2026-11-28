@@ -6,6 +6,7 @@
 
 #include "control/controlobject.h"
 #include "moc_wcuemenupopup.cpp"
+#include "track/cuemove.h"
 #include "track/track.h"
 
 namespace {
@@ -150,6 +151,38 @@ WCueMenuPopup::WCueMenuPopup(UserSettingsPointer pConfig, QWidget* parent)
             this,
             &WCueMenuPopup::slotSavedJumpCueManual);
 
+    // [AI-generated text: these comments and texts were written by Claude Code.]
+    // Move the cue along the beat grid: 1 beat per left-click, 1 bar (4 beats)
+    // per right-click.
+    m_pMoveBackward = std::make_unique<CueMenuPushButton>(this);
+    m_pMoveBackward->setObjectName("CueMoveBackwardButton");
+    //: Button in the cue menu: move the cue one beat earlier
+    m_pMoveBackward->setText(tr("◀ 1 beat"));
+    m_pMoveBackward->setToolTip(tr("Move this cue earlier") + "\n\n" +
+            tr("Left-click: 1 beat") + "\n" + tr("Right-click: 4 beats"));
+    connect(m_pMoveBackward.get(), &CueMenuPushButton::clicked, this, [this] {
+        moveCue(-1);
+    });
+    connect(m_pMoveBackward.get(), &CueMenuPushButton::rightClicked, this, [this] {
+        moveCue(-4);
+    });
+    m_pMoveForward = std::make_unique<CueMenuPushButton>(this);
+    m_pMoveForward->setObjectName("CueMoveForwardButton");
+    //: Button in the cue menu: move the cue one beat later
+    m_pMoveForward->setText(tr("1 beat ▶"));
+    m_pMoveForward->setToolTip(tr("Move this cue later") + "\n\n" +
+            tr("Left-click: 1 beat") + "\n" + tr("Right-click: 4 beats"));
+    connect(m_pMoveForward.get(), &CueMenuPushButton::clicked, this, [this] {
+        moveCue(1);
+    });
+    connect(m_pMoveForward.get(), &CueMenuPushButton::rightClicked, this, [this] {
+        moveCue(4);
+    });
+    QHBoxLayout* pMoveLayout = new QHBoxLayout();
+    pMoveLayout->addWidget(m_pMoveBackward.get());
+    pMoveLayout->addWidget(m_pMoveForward.get());
+    // [End of AI-generated text.]
+
     QHBoxLayout* pLabelLayout = new QHBoxLayout();
     pLabelLayout->addWidget(m_pCueNumber.get());
     pLabelLayout->addStretch(1);
@@ -159,6 +192,7 @@ WCueMenuPopup::WCueMenuPopup(UserSettingsPointer pConfig, QWidget* parent)
     pLeftLayout->addLayout(pLabelLayout);
     pLeftLayout->addWidget(m_pEditLabel.get());
     pLeftLayout->addWidget(m_pColorPicker.get());
+    pLeftLayout->addLayout(pMoveLayout);
 
     QVBoxLayout* pRightLayout = new QVBoxLayout();
     pRightLayout->addWidget(m_pDeleteCue.get());
@@ -487,4 +521,21 @@ void WCueMenuPopup::closeEvent(QCloseEvent* event) {
     }
     emit aboutToHide();
     QWidget::closeEvent(event);
+}
+
+void WCueMenuPopup::moveCue(double beats) {
+    if (!m_pCue || !m_pTrack) {
+        return;
+    }
+    const mixxx::BeatsPointer pBeats = m_pTrack->getBeats();
+    if (!pBeats) {
+        return;
+    }
+    if (mixxx::moveCueByBeats(m_pCue.get(),
+                *pBeats,
+                beats,
+                mixxx::audio::FramePos::fromEngineSamplePosMaybeInvalid(
+                        m_pTrackSample.get()))) {
+        slotUpdate(); // the displayed position
+    }
 }

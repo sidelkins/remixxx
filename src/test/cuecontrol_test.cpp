@@ -588,3 +588,106 @@ TEST_F(CueControlTest, OutroCue_SetStartEnd_ClearStartEnd) {
 
     EXPECT_EQ(nullptr, pTrack->findCueByType(mixxx::CueType::Outro));
 }
+
+// [AI-generated text: the comments in the following tests were written by Claude Code.]
+
+namespace {
+
+void pressButton(const QString& group, const QString& item) {
+    ControlProxy button(group, item);
+    button.set(1);
+    button.set(0);
+}
+
+} // namespace
+
+TEST_F(CueControlTest, HotcueMove_KeepsOffsetToTheBeat) {
+    TrackPointer pTrack = createTestTrack();
+    pTrack->trySetBpm(120.0);
+    const double beatLengthFrames = 60.0 * pTrack->getSampleRate() / pTrack->getBpm();
+
+    // A quarter beat after beat 4: moving keeps the quarter beat.
+    auto pCue = pTrack->createAndAddCue(mixxx::CueType::HotCue,
+            0,
+            mixxx::audio::FramePos(4.25 * beatLengthFrames),
+            mixxx::audio::kInvalidFramePos);
+    loadTrack(pTrack);
+
+    pressButton(m_sGroup1, QStringLiteral("hotcue_1_move_forward"));
+    EXPECT_NEAR(5.25 * beatLengthFrames, pCue->getPosition().value(), 1);
+
+    pressButton(m_sGroup1, QStringLiteral("hotcue_1_move_backward"));
+    pressButton(m_sGroup1, QStringLiteral("hotcue_1_move_backward"));
+    EXPECT_NEAR(3.25 * beatLengthFrames, pCue->getPosition().value(), 1);
+
+    // hotcue_X_move takes any number of beats; equal values move again.
+    ControlProxy move(m_sGroup1, QStringLiteral("hotcue_1_move"));
+    move.set(-1);
+    move.set(-1);
+    EXPECT_NEAR(1.25 * beatLengthFrames, pCue->getPosition().value(), 1);
+
+    // The position control follows.
+    ControlProxy position(m_sGroup1, QStringLiteral("hotcue_1_position"));
+    EXPECT_NEAR(pCue->getPosition().toEngineSamplePos(), position.get(), 2);
+
+    // Moving before the start of the track is refused.
+    move.set(-2);
+    EXPECT_NEAR(1.25 * beatLengthFrames, pCue->getPosition().value(), 1);
+}
+
+TEST_F(CueControlTest, HotcueMove_SavedLoopKeepsItsLength) {
+    TrackPointer pTrack = createTestTrack();
+    pTrack->trySetBpm(120.0);
+    const double beatLengthFrames = 60.0 * pTrack->getSampleRate() / pTrack->getBpm();
+
+    auto pLoop = pTrack->createAndAddCue(mixxx::CueType::Loop,
+            1,
+            mixxx::audio::FramePos(8 * beatLengthFrames),
+            mixxx::audio::FramePos(12 * beatLengthFrames));
+    loadTrack(pTrack);
+
+    ControlProxy(m_sGroup1, QStringLiteral("hotcue_2_move")).set(4);
+    EXPECT_NEAR(12 * beatLengthFrames, pLoop->getPosition().value(), 1);
+    EXPECT_NEAR(16 * beatLengthFrames, pLoop->getEndPosition().value(), 1);
+    EXPECT_EQ(mixxx::CueType::Loop, pLoop->getType());
+}
+
+TEST_F(CueControlTest, HotcueMove_FocusedHotcue) {
+    TrackPointer pTrack = createTestTrack();
+    pTrack->trySetBpm(120.0);
+    const double beatLengthFrames = 60.0 * pTrack->getSampleRate() / pTrack->getBpm();
+
+    auto pCue1 = pTrack->createAndAddCue(mixxx::CueType::HotCue,
+            0,
+            mixxx::audio::FramePos(4 * beatLengthFrames),
+            mixxx::audio::kInvalidFramePos);
+    auto pCue3 = pTrack->createAndAddCue(mixxx::CueType::HotCue,
+            2,
+            mixxx::audio::FramePos(16 * beatLengthFrames),
+            mixxx::audio::kInvalidFramePos);
+    loadTrack(pTrack);
+
+    // Moving a hotcue focuses it, the focus buttons then move it further.
+    ControlProxy(m_sGroup1, QStringLiteral("hotcue_3_move")).set(1);
+    pressButton(m_sGroup1, QStringLiteral("hotcue_focus_move_forward"));
+    pressButton(m_sGroup1, QStringLiteral("hotcue_focus_move_forward"));
+    EXPECT_NEAR(19 * beatLengthFrames, pCue3->getPosition().value(), 1);
+    EXPECT_NEAR(4 * beatLengthFrames, pCue1->getPosition().value(), 1);
+
+    pressButton(m_sGroup1, QStringLiteral("hotcue_focus_move_backward"));
+    EXPECT_NEAR(18 * beatLengthFrames, pCue3->getPosition().value(), 1);
+}
+
+TEST_F(CueControlTest, HotcueMove_WithoutBeatsDoesNothing) {
+    TrackPointer pTrack = createTestTrack();
+    auto pCue = pTrack->createAndAddCue(mixxx::CueType::HotCue,
+            0,
+            mixxx::audio::FramePos(44100),
+            mixxx::audio::kInvalidFramePos);
+    loadTrack(pTrack);
+
+    pressButton(m_sGroup1, QStringLiteral("hotcue_1_move_forward"));
+    EXPECT_EQ(mixxx::audio::FramePos(44100), pCue->getPosition());
+}
+
+// [End of AI-generated text.]

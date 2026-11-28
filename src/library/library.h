@@ -40,6 +40,11 @@ namespace mixxx {
 class LibraryExporter;
 } // namespace mixxx
 #endif
+#ifdef __STEM_SEPARATION__
+namespace mixxx::stems {
+class StemSeparationManager;
+} // namespace mixxx::stems
+#endif
 
 // A Library class is a container for all the model-side aspects of the library.
 // A library widget can be attached to the Library object by calling bindLibraryWidget.
@@ -62,6 +67,12 @@ class Library: public QObject {
     }
 
     TrackCollectionManager* trackCollectionManager() const;
+
+#ifdef __STEM_SEPARATION__
+    mixxx::stems::StemSeparationManager* stemSeparationManager() const {
+        return m_pStemSeparationManager;
+    }
+#endif
 
     TrackAnalysisScheduler::Pointer createTrackAnalysisScheduler(
             int numWorkerThreads,
@@ -207,4 +218,8 @@ class Library: public QObject {
     int m_iTrackTableRowHeight;
     bool m_editMetadataSelectedClick;
     std::unique_ptr<ControlObject> m_pKeyNotation;
+#ifdef __STEM_SEPARATION__
+    // Owned (Qt parent) by this library
+    mixxx::stems::StemSeparationManager* m_pStemSeparationManager = nullptr;
+#endif
 };

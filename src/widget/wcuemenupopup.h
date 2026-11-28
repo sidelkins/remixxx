@@ -78,6 +78,8 @@ class WCueMenuPopup : public QWidget {
     /// position as loop end
     void slotSavedLoopCueManual();
     void slotChangeCueColor(mixxx::RgbColor::optional_t color);
+    /// Move the cue by `beats` beats of the beat grid.
+    void moveCue(double beats);
 
   private:
     void updateTypeAndColorIfDefault(mixxx::CueType newType);
@@ -100,6 +102,8 @@ class WCueMenuPopup : public QWidget {
     std::unique_ptr<CueMenuPushButton> m_pStandardCue;
     std::unique_ptr<CueMenuPushButton> m_pSavedLoopCue;
     std::unique_ptr<CueMenuPushButton> m_pSavedJumpCue;
+    std::unique_ptr<CueMenuPushButton> m_pMoveBackward;
+    std::unique_ptr<CueMenuPushButton> m_pMoveForward;
 
   protected:
     void closeEvent(QCloseEvent* event) override;

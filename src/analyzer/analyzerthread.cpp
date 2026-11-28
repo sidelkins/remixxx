@@ -132,8 +132,17 @@ void AnalyzerThread::doRun() {
         kLogger.debug() << "Analyzing" << m_currentTrack->getTrack()->getLocation();
 
         // Get the audio
+#ifdef __STEM_SEPARATION__
+        // Analyze generated stems like a stem file, so the waveform gets stem
+        // data and matches what the deck plays.
+        mixxx::AudioSourcePointer audioSource =
+                SoundSourceProxy(m_currentTrack->getTrack(),
+                        SoundSourceProxy::PlaybackSource::GeneratedStemsIfAvailable)
+                        .openAudioSource(openParams);
+#else
         mixxx::AudioSourcePointer audioSource =
                 SoundSourceProxy(m_currentTrack->getTrack()).openAudioSource(openParams);
+#endif
         if (!audioSource) {
             kLogger.warning()
                     << "Failed to open file for analyzing:"

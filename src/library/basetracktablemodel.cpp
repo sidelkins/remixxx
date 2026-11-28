@@ -1,6 +1,7 @@
 #include "library/basetracktablemodel.h"
 
 #include <QBuffer>
+#include <QIcon>
 #include <QGuiApplication>
 #include <QMimeData>
 #include <QScreen>
@@ -27,6 +28,9 @@
 #include "mixer/playerinfo.h"
 #include "mixer/playermanager.h"
 #include "moc_basetracktablemodel.cpp"
+#ifdef __STEM_SEPARATION__
+#include "stems/stemcache.h"
+#endif
 #include "track/keyutils.h"
 #include "track/track.h"
 #include "util/assert.h"
@@ -1017,6 +1021,28 @@ QVariant BaseTrackTableModel::roleValue(
 
             return colorRect;
         }
+#ifdef __STEM_SEPARATION__
+        case ColumnCache::COLUMN_LIBRARYTABLE_TITLE: {
+            // [AI-generated text: this comment was written by Claude Code.]
+            // Stems icon for tracks with generated stems (or being separated).
+            // StemCache answers from memory, no file system access here.
+            switch (mixxx::stems::StemCache::status(getTrackLocation(index))) {
+            case mixxx::stems::StemCache::Status::Ready: {
+                static const QIcon kStemsIcon(
+                        QStringLiteral(":/images/library/ic_library_stems.svg"));
+                return kStemsIcon;
+            }
+            case mixxx::stems::StemCache::Status::Pending: {
+                static const QIcon kPendingIcon(
+                        QStringLiteral(":/images/library/ic_library_stems_pending.svg"));
+                return kPendingIcon;
+            }
+            case mixxx::stems::StemCache::Status::None:
+                return QVariant();
+            }
+            return QVariant();
+        }
+#endif
         default:
             return QVariant();
         }

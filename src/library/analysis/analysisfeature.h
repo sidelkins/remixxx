@@ -32,6 +32,10 @@ class AnalysisFeature : public LibraryFeature {
     TreeItemModel* sidebarModel() const override;
     void refreshLibraryModels();
 
+    /// Shown after the title in the sidebar, e.g. the stem separation progress.
+    /// Empty to hide.
+    void setStemsStatusText(const QString& text);
+
   signals:
     void analysisActive(bool bActive);
     void trackProgress(TrackId trackId, AnalyzerProgress progress);
@@ -52,6 +56,7 @@ class AnalysisFeature : public LibraryFeature {
     // Sets the title of this feature to the default name, given by
     // m_sAnalysisTitleName
     void resetTitle();
+    void updateTitle();
 
     // Sets the title of this feature to the default name followed by (x / y)
     // where x is the current track being analyzed and y is the total number of
@@ -67,4 +72,6 @@ class AnalysisFeature : public LibraryFeature {
 
     // The title is dynamic and reflects the current progress
     QString m_title;
+    QString m_analysisProgressText;
+    QString m_stemsStatusText;
 };

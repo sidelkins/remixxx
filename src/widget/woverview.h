@@ -39,6 +39,9 @@ class WOverview : public WWidget, public TrackDropTarget {
     void slotLoadingTrack(TrackPointer pNewTrack, TrackPointer pOldTrack);
     void onTrackAnalyzerProgress(TrackId trackId,
             AnalyzerProgress analyzerProgress);
+    /// Stem separation of `pTrack` (see mixxx::stems::StemSeparationManager).
+    void onStemSeparationProgress(TrackPointer pTrack, double progress, int queuedCount);
+    void onStemSeparationFinished(TrackPointer pTrack, bool success, const QString& message);
 
   signals:
     void trackDropped(const QString& filename, const QString& group) override;
@@ -94,6 +97,7 @@ class WOverview : public WWidget, public TrackDropTarget {
     void drawPlayPosition(QPainter* pPainter);
     void drawEndOfTrackFrame(QPainter* pPainter);
     void drawAnalyzerProgress(QPainter* pPainter);
+    void drawStemSeparationProgress(QPainter* pPainter);
     void drawRangeMarks(QPainter* pPainter, const float& offset, const float& gain);
     void drawMarks(QPainter* pPainter, const float offset, const float gain);
     void drawPickupPosition(QPainter* pPainter);
@@ -186,6 +190,10 @@ class WOverview : public WWidget, public TrackDropTarget {
     double m_maxPixelPos;
 
     AnalyzerProgress m_analyzerProgress;
+    // Stem separation of the loaded track: 0..1 while separating, else -1.
+    double m_stemSeparationProgress = -1.0;
+    // Stems were generated while the track is loaded: reload to use them.
+    bool m_stemsReadyAfterReload = false;
     bool m_trackLoaded;
     WaveformMarkPointer m_pHoveredMark;
     double m_scaleFactor;

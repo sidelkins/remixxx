@@ -163,6 +163,9 @@ class WTrackMenu : public QMenu {
     void slotReanalyzeWithFixedTempo();
     void slotReanalyzeWithVariableTempo();
     void slotGenerateHotcues();
+#ifdef __STEM_SEPARATION__
+    void slotGenerateStems();
+#endif
 
     // BPM
     void slotLockBpm();
@@ -360,6 +363,9 @@ class WTrackMenu : public QMenu {
     parented_ptr<QAction> m_pReanalyzeConstBpmAction;
     parented_ptr<QAction> m_pReanalyzeVarBpmAction;
     parented_ptr<QAction> m_pGenerateHotcuesAction;
+#ifdef __STEM_SEPARATION__
+    parented_ptr<QAction> m_pGenerateStemsAction;
+#endif
 
     // Clear track metadata actions
     parented_ptr<QAction> m_pClearBeatsAction;

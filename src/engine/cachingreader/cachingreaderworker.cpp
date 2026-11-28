@@ -219,7 +219,18 @@ void CachingReaderWorker::loadTrack(const TrackPointer& pTrack) {
 #ifdef __STEM__
     config.setStemMask(stemMask);
 #endif
+#ifdef __STEM_SEPARATION__
+    // Decks that can play stems play generated stems if there are any.
+    if (m_maxSupportedChannel == mixxx::audio::ChannelCount::stem()) {
+        m_pAudioSource = SoundSourceProxy(pTrack,
+                SoundSourceProxy::PlaybackSource::GeneratedStemsIfAvailable)
+                                 .openAudioSource(config);
+    } else {
+        m_pAudioSource = SoundSourceProxy(pTrack).openAudioSource(config);
+    }
+#else
     m_pAudioSource = SoundSourceProxy(pTrack).openAudioSource(config);
+#endif
     if (!m_pAudioSource) {
         kLogger.warning()
                 << m_group

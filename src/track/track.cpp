@@ -1489,6 +1489,19 @@ bool Track::setStemInfosWhileLocked(QList<StemInfo> stemInfos) {
     return true;
 }
 
+#ifdef __STEM_SEPARATION__
+void Track::setGeneratedStemInfos(QList<StemInfo> stemInfos) {
+    auto locked = lockMutex(&m_qMutex);
+    if (mixxx::StemInfoImporter::maybeStemFile(getLocation()) ||
+            m_stemInfo == stemInfos) {
+        return;
+    }
+    m_stemInfo = std::move(stemInfos);
+    locked.unlock();
+    emit stemsUpdated();
+}
+#endif
+
 bool Track::importPendingStemInfosWhileLocked() {
     const QList<StemInfo> stemInfos =
             mixxx::StemInfoImporter::importStemInfos(

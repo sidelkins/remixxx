@@ -4,6 +4,7 @@
 #include <QMimeType>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <cmath>
 
 #include "sources/audiosourcetrackproxy.h"
 
@@ -38,6 +39,9 @@
 #endif
 #ifdef __STEM__
 #include "sources/soundsourcestem.h"
+#endif
+#ifdef __STEM_SEPARATION__
+#include "stems/stemcache.h"
 #endif
 
 #include "library/coverartutils.h"
@@ -448,6 +452,22 @@ SoundSourceProxy::SoundSourceProxy(TrackPointer pTrack)
           m_providerRegistrations(allProviderRegistrationsForUrl(m_url)) {
     findProviderAndInitSoundSource();
 }
+
+#ifdef __STEM_SEPARATION__
+SoundSourceProxy::SoundSourceProxy(TrackPointer pTrack, PlaybackSource playbackSource)
+        : m_pTrack(std::move(pTrack)),
+          m_generatedStemsRequested(playbackSource == PlaybackSource::GeneratedStemsIfAvailable),
+          m_generatedStemFile(m_generatedStemsRequested &&
+                          mixxx::stems::StemCache::isPlaybackEnabled()
+                  ? mixxx::stems::StemCache::existingFileForTrack(m_pTrack)
+                  : QString()),
+          m_url(!m_generatedStemFile.isEmpty()
+                          ? QUrl::fromLocalFile(m_generatedStemFile)
+                          : (m_pTrack ? m_pTrack->getFileInfo().toQUrl() : QUrl())),
+          m_providerRegistrations(allProviderRegistrationsForUrl(m_url)) {
+    findProviderAndInitSoundSource();
+}
+#endif
 
 SoundSourceProxy::SoundSourceProxy(const QUrl& url)
         : m_url(url),
@@ -958,6 +978,47 @@ mixxx::AudioSourcePointer SoundSourceProxy::openAudioSource(
     VERIFY_OR_DEBUG_ASSERT(m_pTrack) {
         return nullptr;
     }
+#ifdef __STEM_SEPARATION__
+    if (!m_generatedStemFile.isEmpty()) {
+        // [AI-generated text: these comments were written by Claude Code.]
+        // The stream properties of the track must come from its own file,
+        // not from the generated stem file (AAC, different bitrate, maybe a
+        // few frames longer). Open the track's file once to get them if this
+        // has not happened yet in this session.
+        if (!m_pTrack->hasStreamInfoFromSource()) {
+            mixxx::AudioSource::OpenParams originalParams;
+            originalParams.setChannelCount(mixxx::audio::ChannelCount::stereo());
+            const auto pOriginal = SoundSourceProxy(m_pTrack).openAudioSource(originalParams);
+            if (pOriginal) {
+                pOriginal->close();
+            }
+        }
+        // [End of AI-generated text.]
+        if (!openSoundSource(params)) {
+            return nullptr;
+        }
+        // [AI-generated text: these comments were written by Claude Code.]
+        // Stems of a file that has since been replaced (e.g. by another edit
+        // of the song) have a different length: play the file instead.
+        const double stemSeconds =
+                static_cast<double>(m_pSoundSource->frameIndexRange().length()) /
+                m_pSoundSource->getSignalInfo().getSampleRate().value();
+        if (std::abs(stemSeconds - m_pTrack->getDuration()) <= 0.5) {
+            m_pTrack->setGeneratedStemInfos(mixxx::stems::StemCache::stemInfos());
+            return mixxx::AudioSourceTrackProxy::create(m_pTrack, m_pSoundSource);
+        }
+        // [End of AI-generated text.]
+        kLogger.warning() << "Ignoring generated stems of" << m_pTrack->getLocation()
+                          << ": their duration" << stemSeconds
+                          << "s does not match the track";
+        m_pSoundSource->close();
+        m_pTrack->setGeneratedStemInfos({});
+        return SoundSourceProxy(m_pTrack).openAudioSource(params);
+    }
+    if (m_generatedStemsRequested) {
+        m_pTrack->setGeneratedStemInfos({});
+    }
+#endif
     if (!openSoundSource(params)) {
         return nullptr;
     }

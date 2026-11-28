@@ -64,6 +64,22 @@ class SoundSourceProxy {
 
     explicit SoundSourceProxy(TrackPointer pTrack);
 
+#ifdef __STEM_SEPARATION__
+    // [AI-generated text: this comment was written by Claude Code.]
+    /// Which file a proxy constructed for playback opens.
+    enum class PlaybackSource {
+        /// The track's own file.
+        TrackFile,
+        /// The stems generated for the track (see `mixxx::stems::StemCache`)
+        /// if they exist and their playback is enabled, otherwise the track's
+        /// own file. Opening generated stems sets the track's stem info, opening
+        /// the track's own file clears stem info that came from generated stems.
+        GeneratedStemsIfAvailable,
+    };
+    // [End of AI-generated text.]
+    SoundSourceProxy(TrackPointer pTrack, PlaybackSource playbackSource);
+#endif
+
     // Only needed for testing all available providers explicitly
     SoundSourceProxy(
             TrackPointer pTrack,
@@ -216,6 +232,12 @@ class SoundSourceProxy {
             const mixxx::AudioSource::OpenParams& params = mixxx::AudioSource::OpenParams());
 
     const TrackPointer m_pTrack;
+
+#ifdef __STEM_SEPARATION__
+    const bool m_generatedStemsRequested = false;
+    // The generated stem file that is opened instead of the track's file, if any.
+    const QString m_generatedStemFile;
+#endif
 
     const QUrl m_url;
 
